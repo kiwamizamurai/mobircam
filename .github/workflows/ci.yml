@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Show toolchain
+        run: swift --version
+      - name: Test
+        run: swift test
+      - name: Build universal app
+        run: UNIVERSAL=1 scripts/make-app.sh
+      - name: Smoke test
+        run: |
+          BIN=dist/mobircam.app/Contents/MacOS/mobircam
+          lipo -info "$BIN"
+          codesign --verify dist/mobircam.app
+          plutil -lint dist/mobircam.app/Contents/Info.plist
